@@ -17,7 +17,7 @@ Sign in to GitHub with access to this repository. Check **Settings > System > Ab
 - **Portable:** Extract the ZIP to a folder and run `Route.exe`. No setup is required.
 
 The [latest release](https://github.com/rusty-win-tools/Route/releases/latest) includes standalone executables and checksums.
-To check a download, compare its `Get-FileHash` result in PowerShell with the entry for that filename in `SHA256SUMS.txt` (portable files) or `MSI-SHA256SUMS.txt` (installers).
+To check a download, compare its `Get-FileHash` result in PowerShell with the entry for that filename in `SHA256SUMS.txt`.
 
 ## Use it
 
@@ -61,6 +61,22 @@ Argument launches open a separate picker even if Route is already running. Each 
 Route checks standard Program Files, Program Files (x86) and per-user Local AppData installs, including `Programs` for VS Code. Paint and Notepad require the Windows system-directory executables. Browsers must have initialized profiles in their usual Local AppData `User Data` directory. If missing, open the desired profile in a supported installation first and run **Find** again. Custom locations, redirected profile roots, arbitrary executables, additional flags and shell templates are unsupported.
 
 Use only trusted apps, workspaces, files and websites. Route checks known locations, not executable signatures. A successful request means the process started, not that a particular document loaded. Browser policies, existing sessions and app settings can override profile or viewer behavior. Only use a profile after verifying it; routing is not access control. Local opening rejects network and device paths, alternate streams, relative paths, traversal, and reparse points including junctions and many cloud placeholders. Use a real local copy. Web inputs reject credentials, non-HTTP schemes and raw whitespace. Use percent encoding where needed.
+
+## Worksets and offline guide
+
+Open **Worksets** from the sidebar or press **Ctrl+Alt+J**. Search page names,
+saved worksets and the built-in guide. Press Enter to open the first matching page.
+Choose **Build**, add pages in the order you use them, rearrange the steps and
+save a named workset. Reopen it under **Saved** and choose a step to go there.
+Press **Ctrl+Alt+J** again to pick up at the next step. A step changes the view;
+it never automatically runs a command. Up to 24 worksets are stored locally in
+`worksets.txt` alongside appearance settings.
+
+To reuse inputs, drop them into the app first. **Attach last drop** adds up to
+64 local paths to a draft. Saving records the paths in plain text, not the files
+or unsaved changes. Review the list and use **Open inputs in this view** to send
+it through the normal drop handler. Existing format and item limits still apply.
+Removing a workset never removes source files.
 
 ## Local data and build
 
