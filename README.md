@@ -80,6 +80,23 @@ or unsaved changes. Review the list and use **Open inputs in this view** to send
 it through the normal drop handler. Existing format and item limits still apply.
 Removing a workset never removes source files.
 
+## WinUI 3 preview
+
+The optional WinUI 3 interface uses a local Rust engine. It stores its own settings
+and Worksets under `%LOCALAPPDATA%\Rusty\Route.WinUI`. The release downloads
+still use the original interface; some features and shortcuts differ.
+
+From the repository root, with the .NET 10 SDK, Windows App Runtime 2, stable Rust
+for MSVC, Visual C++ tools and the Windows SDK:
+
+```powershell
+dotnet build .\winui\RustyRoute.csproj -c Release -r win-x64
+cargo test --locked --release --manifest-path .\winui\engine\Cargo.toml
+```
+
+Open `RustyRoute.exe` in the build output. Keep `rusty-route-engine.exe` and
+the other output files beside it. Press **Ctrl+Alt+J** for Worksets and help.
+
 ## Local data and build
 
 Rules are stored as versioned JSON in `%LOCALAPPDATA%\Route\rules.json` (500 rules / 2 MiB maximum). Appearance and lock files are kept alongside. The picker doesn't record input history. **Saved rules can contain private locations and URL parameters in plain text.** Avoid saving secrets. Route doesn't contact websites; a destination you open may do so. Back up the rules file with Route closed. If loading fails, editing is locked to prevent overwriting it; repair or move it aside and reload.
