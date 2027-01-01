@@ -69,6 +69,13 @@ Route checks standard Program Files, Program Files (x86) and per-user Local AppD
 
 Use only trusted apps, workspaces, files and websites. Route checks known locations, not executable signatures. A successful request means the process started, not that a particular document loaded. Browser policies, existing sessions and app settings can override profile or viewer behavior. Only use a profile after verifying it; routing is not access control. Local opening rejects network and device paths, alternate streams, relative paths, traversal, and reparse points including junctions and many cloud placeholders. Use a real local copy. Web inputs reject credentials, non-HTTP schemes and raw whitespace. Use percent encoding where needed.
 
+## App updates
+
+**App updates > Check for updates** compares this copy with the latest stable release on GitHub.
+Turn on **Check automatically** for daily checks while the app is open and an in-app notice for each new version.
+Checks are optional and off by default. They request only this app's public release address, never upload
+your files or install anything. Check preferences and results are saved locally.
+
 ## Worksets and offline guide
 
 Open **Worksets** from the sidebar or press **Ctrl+Alt+J**. Search page names,
@@ -109,7 +116,7 @@ and publishes both formats and checksums only for the PR merge at the tip of `ma
 
 ## Local data and build
 
-Rules are stored as versioned JSON in `%LOCALAPPDATA%\Rusty\Route.WinUI\rules.json` (500 rules / 2 MiB maximum). Appearance and lock files are kept alongside. The picker doesn't record input history. **Saved rules can contain private locations and URL parameters in plain text.** Avoid saving secrets. Route doesn't contact websites; a destination you open may do so. Back up the rules file with Route closed. If loading fails, editing is locked to prevent overwriting it; repair or move it aside and reload.
+Rules are stored as versioned JSON in `%LOCALAPPDATA%\Rusty\Route.WinUI\rules.json` (500 rules / 2 MiB maximum). Appearance and lock files are kept alongside. The picker doesn't record input history. **Saved rules can contain private locations and URL parameters in plain text.** Avoid saving secrets. Route doesn't visit the websites in your rules; a destination you open may do so. Optional update checks contact GitHub. Back up the rules file with Route closed. If loading fails, editing is locked to prevent overwriting it; repair or move it aside and reload.
 
 Build from source on Windows with stable Rust, the MSVC toolchain and Windows SDK, including the resource compiler. The shared UI source is vendored in `ui`; no browser extension or service is required.
 
