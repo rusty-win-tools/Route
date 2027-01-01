@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.System;
@@ -16,22 +17,27 @@ public sealed partial class MainWindow
             Header = "Open in", PlaceholderText = "Choose an application", HorizontalAlignment = HorizontalAlignment.Stretch
         };
         private readonly TextBox profile = new() { Header = "Profile folder", PlaceholderText = "Default or Profile 1", MaxLength = 24 };
-        private readonly ComboBox discovered = new() { Header = "Found profiles", HorizontalAlignment = HorizontalAlignment.Stretch };
-        private readonly TextBlock hint = new() { TextWrapping = TextWrapping.Wrap, FontSize = 13 };
+        private readonly ComboBox discovered = new() { Header = "Found profiles", PlaceholderText = "Choose…", Width = 145 };
+        private readonly Grid profileRow;
+        private readonly TextBlock hint = Hint("");
         internal StackPanel Panel { get; } = new() { Spacing = 8 };
 
         internal DestinationEditor(JsonElement[] supported)
         {
             this.supported = supported;
             Panel.Children.Add(app);
-            Panel.Children.Add(profile);
-            Panel.Children.Add(discovered);
+            profileRow = Beside(profile, discovered);
+            Panel.Children.Add(profileRow);
             Panel.Children.Add(hint);
             app.ItemsSource = supported.Select(a => Read(a, "title")).ToArray();
             app.SelectionChanged += (_, _) => Update();
             discovered.SelectionChanged += (_, _) =>
             {
                 if (discovered.SelectedItem is string found) profile.Text = found;
+            };
+            profile.TextChanged += (_, _) =>
+            {
+                if (discovered.SelectedItem is string found && found != profile.Text) discovered.SelectedIndex = -1;
             };
             Update();
         }
@@ -40,9 +46,10 @@ public sealed partial class MainWindow
         {
             int index = app.SelectedIndex;
             bool browser = index >= 0 && supported[index].GetProperty("browser").GetBoolean();
-            profile.Visibility = ShowIf(browser);
+            profileRow.Visibility = ShowIf(browser);
             profile.Text = browser ? "Default" : "";
             discovered.Visibility = Visibility.Collapsed;
+            hint.Visibility = ShowIf(index >= 0);
             hint.Text = "";
             if (index < 0) return;
             var entry = supported[index];
@@ -85,8 +92,16 @@ public sealed partial class MainWindow
         await CatalogAsync(false);
         if (hostDialog || hostClosing) return;
         var name = new TextBox { Header = "Rule name", Text = Read(rule, "name"), MaxLength = 160 };
-        var priority = new TextBox { Header = "Priority (0–999)", Text = Read(rule, "priority"), MaxLength = 3, Width = 134 };
-        var enabled = new CheckBox { Content = "Enabled", IsChecked = rule.GetProperty("enabled").GetBoolean() };
+        var priority = new TextBox
+        {
+            Header = "Priority (0–999)", Text = Read(rule, "priority"), MaxLength = 3, Width = 126,
+            TextAlignment = TextAlignment.Right
+        };
+        var enabled = new CheckBox
+        {
+            Content = "Enabled", IsChecked = rule.GetProperty("enabled").GetBoolean(),
+            MinWidth = 0, VerticalAlignment = VerticalAlignment.Bottom
+        };
         var sourceLabel = new TextBox { Header = "Exact source label", PlaceholderText = "Any source", Text = Read(rule, "source"), MaxLength = 160 };
         var scope = new ComboBox
         {
@@ -96,10 +111,14 @@ public sealed partial class MainWindow
         };
         var pattern = new TextBox { Text = Read(rule, "pattern"), MaxLength = 8192, IsSpellCheckEnabled = false, IsTextPredictionEnabled = false };
         var extensions = new TextBox { Header = "File types (comma separated)", PlaceholderText = "txt, md, rs · leave blank for any", Text = Read(rule, "extensions") };
-        var browse = ActionButton("Browse folder…", async () =>
+        var browse = ActionButton("Browse…", async () =>
         {
             if (await OpenFolderAsync() is string path) pattern.Text = path;
         });
+        AutomationProperties.SetName(browse, "Browse for the project folder");
+        browse.VerticalAlignment = VerticalAlignment.Bottom;
+        var patternRow = Beside(pattern, browse);
+        var localHint = Hint("Includes the project folder and its descendants.");
         var destinationPanel = new StackPanel();
         var address = new DestinationEditor(apps);
         string ScopeName() => Read(scopes[scope.SelectedIndex], "scope");
@@ -110,15 +129,15 @@ public sealed partial class MainWindow
             bool local = selected == "Local";
             if (!first && !((lastScope is "Host" or "Site" && selected is "Host" or "Site") ||
                             (lastScope is "Url" or "Prefix" && selected is "Url" or "Prefix"))) pattern.Text = "";
-            pattern.Visibility = ShowIf(selected != "Web");
+            patternRow.Visibility = ShowIf(selected != "Web");
             pattern.Header = selected switch
             {
                 "Host" or "Site" => "Domain without scheme or port",
-                "Local" => "Project folder and descendants (optional)",
+                "Local" => "Project folder (optional)",
                 "Prefix" => "URL path without query or fragment",
                 _ => "Full URL including query and fragment"
             };
-            browse.Visibility = extensions.Visibility = ShowIf(local);
+            browse.Visibility = extensions.Visibility = localHint.Visibility = ShowIf(local);
             if (first || local != (lastScope == "Local"))
             {
                 address = new DestinationEditor(apps.Where(a => local || a.GetProperty("browser").GetBoolean()).ToArray());
@@ -131,19 +150,20 @@ public sealed partial class MainWindow
         }
         ChangeScope(true);
         scope.SelectionChanged += (_, _) => ChangeScope(false);
-        var error = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var error = new InfoBar { Severity = InfoBarSeverity.Error, IsOpen = false, IsClosable = false };
         var fields = new StackPanel
         {
             Spacing = 10,
             Children = {
-                name, Line(priority, enabled), scope, pattern, browse, extensions, sourceLabel, destinationPanel,
-                Copyable("All conditions must match. Higher priority wins. Rules save locations and URL parameters in plain text, so avoid secrets."),
-                error
+                Beside(name, priority), Beside(scope, enabled), patternRow, localHint, extensions, sourceLabel,
+                Hint("All conditions must match. Higher priority wins."),
+                RustyUi.Inset(destinationPanel),
+                Hint("Rules save locations and URL parameters in plain text. Avoid secrets."), error
             }
         };
         var dialog = new ContentDialog
         {
-            XamlRoot = Root.XamlRoot, Title = editing ? "Edit rule" : "New rule",
+            XamlRoot = Root.XamlRoot, RequestedTheme = Root.RequestedTheme, Title = editing ? "Edit rule" : "New rule",
             Content = new ScrollViewer { MaxHeight = Math.Max(210, Root.ActualHeight - 230), Content = fields },
             PrimaryButtonText = "Save rule", CloseButtonText = "Cancel"
         };
@@ -164,7 +184,12 @@ public sealed partial class MainWindow
                 await CallAsync(new { op = "save", previous = editing ? rule : (JsonElement?)null, rule = updated });
                 saved = true;
             }
-            catch (PreviewException ex) { error.Text = ex.Message; }
+            catch (PreviewException ex)
+            {
+                error.Message = ex.Message;
+                error.IsOpen = true;
+                error.StartBringIntoView();
+            }
             finally { dialog.IsPrimaryButtonEnabled = true; saving = false; }
         }
         dialog.Closing += (_, args) => args.Cancel = saving;
